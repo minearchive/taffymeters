@@ -1,7 +1,10 @@
 //! Layouts reference instances by ID; rearranging leaves preserves Module objects
 //! and their analysis subscriptions.
 
+#[cfg(windows)]
+mod appbar;
 mod arrange;
+mod bar;
 mod desktop;
 mod icon;
 #[cfg(feature = "automation")]
@@ -42,6 +45,9 @@ use crate::{
     theme::{ColorRole, Palette, RoleOverrides, ThemePreset, ThemeSettings},
 };
 
+#[cfg(windows)]
+pub(crate) use appbar::set as set_appbar;
+pub(crate) use bar::{Bar, BarEdge, THICKNESS_RANGE};
 pub(crate) use desktop::{DesktopProbe, NativeDesktop};
 #[cfg(feature = "automation")]
 pub(crate) use desktop::{Display, Edge, display_at};
@@ -170,6 +176,11 @@ pub(crate) enum WorkspaceAction {
     SetLocked {
         window_id: WindowId,
         enabled: bool,
+    },
+    /// Reserve a screen edge for the window (`None` gives it back).
+    SetBar {
+        window_id: WindowId,
+        bar: Option<Bar>,
     },
     ToggleMaximized {
         window_id: WindowId,
@@ -387,6 +398,8 @@ pub(crate) struct WindowState {
     /// the builder converts logical points with a scale that may differ.
     restore_target: Option<Pos2>,
     initial_maximized: bool,
+    /// The screen edge this window reserves, if it is an appbar.
+    bar: Option<Bar>,
 }
 
 impl WindowState {
@@ -413,6 +426,7 @@ impl WindowState {
             minimized: false,
             restore_target: None,
             initial_maximized: false,
+            bar: None,
         }
     }
 
@@ -457,6 +471,11 @@ impl WindowState {
         if self.initial_maximized {
             builder = builder.with_maximized(true);
         }
+        if self.bar.is_some() {
+            // The shell places the bar on the strip it reserves; resizing it would only
+            // fight `SHAppBarMessage(ABM_SETPOS)`.
+            builder = builder.with_resizable(false);
+        }
         builder
     }
 }
@@ -480,6 +499,8 @@ impl PassRequest {
 pub(crate) struct WindowSummary {
     pub(crate) id: WindowId,
     pub(crate) builder: egui::ViewportBuilder,
+    /// The screen edge the window reserves, applied as it is created.
+    pub(crate) bar: Option<Bar>,
 }
 
 pub(crate) struct Workspace {
@@ -624,6 +645,7 @@ impl Workspace {
             .map(|(id, window)| WindowSummary {
                 id: *id,
                 builder: window.viewport_builder(*id),
+                bar: window.bar,
             })
             .collect()
     }
@@ -824,6 +846,7 @@ impl Workspace {
             WorkspaceAction::SetLocked { window_id, enabled } => {
                 self.set_locked(window_id, enabled)
             }
+            WorkspaceAction::SetBar { window_id, bar } => self.set_bar(window_id, bar),
             WorkspaceAction::ToggleMaximized { window_id } => self.toggle_maximized(window_id),
             WorkspaceAction::GroupTouching { window_id } => self.group_touching(window_id),
             WorkspaceAction::LeaveGroup { window_id } => self.leave_group(window_id),

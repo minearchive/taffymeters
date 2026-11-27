@@ -9,6 +9,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Ctrl-drag a divider to snap it to halves, thirds and quarters of its row or column, or to line it up with another divider; Shift-drag moves every divider aligned with it.
+- On Windows, a window can reserve a screen edge as an app bar (Settings › Window): it stays docked on the edge at a chosen thickness, and other applications' maximized windows stop at it, like the taskbar. It follows its monitor, drops behind full-screen applications, and re-registers when Explorer restarts.
 
 ### Changed
 
@@ -16,6 +17,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - A divider you dragged keeps its place: splitting or closing a panel evens out only the panels between such dividers, instead of resizing the whole row and rescaling the panels inside it.
 - Closing a panel gives its space to a neighbor next to it, the same way whatever the order in which the panels were created.
 - The Bar presets give the panels new widths that line up on a 16-point grid on a 1440-point-wide screen, where the Stereometer is square, and their Waveforms show half a second instead of four and keep only that much history.
+- The Bar presets dock their window to the screen edge they are named after, reserving that strip from other windows.
 
 ### Fixed
 

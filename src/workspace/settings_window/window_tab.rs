@@ -4,7 +4,9 @@ use super::{
     SettingsItem,
     widgets::{button, card, danger_button, header, record},
 };
-use crate::workspace::{WindowId, Workspace, WorkspaceAction, window::Controls};
+use crate::workspace::{
+    Bar, BarEdge, THICKNESS_RANGE, WindowId, Workspace, WorkspaceAction, window::Controls,
+};
 
 impl Workspace {
     pub(super) fn window_tab(
@@ -69,9 +71,68 @@ impl Workspace {
             } else {
                 "Maximize"
             };
-            if button(ui, !window.locked, label, SettingsItem::Maximize, controls) {
+            // A bar's frame is the strip the shell reserves: maximizing it would fight
+            // the reservation.
+            if window.bar.is_none()
+                && button(ui, !window.locked, label, SettingsItem::Maximize, controls)
+            {
                 actions.push(WorkspaceAction::ToggleMaximized { window_id });
             }
+        });
+        card(ui, "App bar", |ui| {
+            let mut enabled = window.bar.is_some();
+            let response = ui
+                .checkbox(&mut enabled, "Reserve a screen edge")
+                .on_hover_text(
+                    "Like the taskbar: the window stays on the edge and other windows maximize around it",
+                );
+            record(controls, SettingsItem::BarEnabled, &response);
+            if response.changed() {
+                actions.push(WorkspaceAction::SetBar {
+                    window_id,
+                    bar: enabled.then(|| window.bar.unwrap_or_default()),
+                });
+            }
+            let Some(bar) = window.bar else {
+                return;
+            };
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let mut edge = bar.edge;
+                egui::ComboBox::from_id_salt(("taffymeters.settings.bar_edge", window_id.0))
+                    .selected_text(edge.label())
+                    .show_ui(ui, |ui| {
+                        for choice in BarEdge::ALL {
+                            let response = ui.selectable_label(choice == edge, choice.label());
+                            record(controls, SettingsItem::BarEdge(choice), &response);
+                            if response.clicked() {
+                                edge = choice;
+                            }
+                        }
+                    });
+                if edge != bar.edge {
+                    actions.push(WorkspaceAction::SetBar {
+                        window_id,
+                        bar: Some(Bar { edge, ..bar }),
+                    });
+                }
+                let mut thickness = bar.thickness;
+                let response = ui
+                    .add(
+                        egui::DragValue::new(&mut thickness)
+                            .range(THICKNESS_RANGE)
+                            .speed(1.0)
+                            .suffix(" pt"),
+                    )
+                    .on_hover_text("Thickness at 100% display scaling");
+                record(controls, SettingsItem::BarThickness, &response);
+                if thickness != bar.thickness {
+                    actions.push(WorkspaceAction::SetBar {
+                        window_id,
+                        bar: Some(Bar { thickness, ..bar }),
+                    });
+                }
+            });
         });
         let mut group_hovered = false;
         card(ui, "Group", |ui| {

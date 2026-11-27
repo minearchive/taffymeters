@@ -3,7 +3,7 @@ use std::{sync::Arc, time::Duration};
 use egui::{self, Pos2, Rect, Vec2, ViewportCommand};
 
 use super::{
-    ActionOutcome, DETACH_TIMEOUT, EMPTY_WINDOW_MIN_SIZE, INITIAL_WINDOW_SIZE, WindowId,
+    ActionOutcome, Bar, DETACH_TIMEOUT, EMPTY_WINDOW_MIN_SIZE, INITIAL_WINDOW_SIZE, WindowId,
     WindowState, Workspace, WorkspaceError, desktop, layout::Layout, moving::MoveRequest,
 };
 
@@ -68,6 +68,28 @@ impl Workspace {
             } else {
                 egui::WindowLevel::Normal
             }));
+        Ok(ActionOutcome::Applied)
+    }
+
+    /// Reserves a screen edge for the window, or gives it back. The shell then owns the
+    /// window's frame, so the Workspace stops rescuing it into the work area.
+    pub(super) fn set_bar(
+        &mut self,
+        window_id: WindowId,
+        bar: Option<Bar>,
+    ) -> Result<ActionOutcome, WorkspaceError> {
+        let window = self.window_mut(window_id)?;
+        let bar = bar.map(Bar::clamped);
+        if window.bar == bar {
+            return Ok(ActionOutcome::Applied);
+        }
+        if bar.is_some() && window.maximized {
+            // A maximized window ignores placement, and a bar's frame is its strip.
+            window.maximized = false;
+            window.commands.push(ViewportCommand::Maximized(false));
+        }
+        window.bar = bar;
+        self.desktop.set_bar(window_id, bar);
         Ok(ActionOutcome::Applied)
     }
 
@@ -355,6 +377,12 @@ impl Workspace {
             .windows
             .get_mut(&window_id)
             .expect("placement is only observed for existing windows");
+        if probe.app_bar(window_id) {
+            // A bar sits in the strip the shell reserved for it, which is outside the
+            // work area by construction: rescuing it would undo the reservation.
+            window.restore_target = None;
+            return Vec::new();
+        }
         if let Some(target) = window
             .restore_target
             .take()

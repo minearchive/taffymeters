@@ -15,6 +15,7 @@ A lightweight, customizable real-time audio visualizer for Windows, inspired by 
 - Spectrum, Spectrogram, Oscilloscope, Waveform, Stereometer, Level Meter and Loudness Meter
 - Split windows into panels, open as many windows as you like, move panels between them
 - Windows snap to each other and to screen edges, move as a group, stay on top or lock in place
+- A window can reserve a screen edge as an app bar, like the taskbar, so maximized windows of other applications stop at it
 - Per-panel settings and colors, dark and light themes
 - Save your setup as a preset, or start with a built-in one
 - Easy on the CPU: computes only what's needed and shares identical analyses between panels

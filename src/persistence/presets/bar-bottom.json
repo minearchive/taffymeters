@@ -25,6 +25,10 @@
       ],
       "always_on_top": true,
       "locked": true,
+      "bar": {
+        "edge": "bottom",
+        "thickness": 112
+      },
       "layout": {
         "node": "split",
         "axis": "left_right",

@@ -333,6 +333,25 @@ pub(super) fn take_escape(window: WindowId) -> bool {
         .is_ok()
 }
 
+/// Whether the window is an appbar, which owns its own frame.
+pub(super) fn app_bar(window: WindowId) -> bool {
+    // The handle is copied out first: the appbar registry takes its own lock, and the
+    // tracker lock must not be held across calls that can re-enter a subclass.
+    let handle = native().handle(window);
+    handle.is_some_and(super::appbar::is_bar)
+}
+
+/// Reserves the window's screen edge, or gives it back; untracked windows are handled
+/// when they are created, from the saved setting.
+pub(super) fn set_app_bar(window: WindowId, bar: Option<super::bar::Bar>) {
+    // `appbar::set` moves the window, and the resulting WM_WINDOWPOSCHANGED re-enters
+    // this module's subclass: the tracker lock must be released first.
+    let handle = native().handle(window);
+    if let Some(handle) = handle {
+        super::appbar::set(handle, bar);
+    }
+}
+
 fn end_move() {
     native().tracker.end();
     release_escape();

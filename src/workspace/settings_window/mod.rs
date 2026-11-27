@@ -24,7 +24,9 @@ use crate::{
 use self::widgets::record;
 #[cfg(feature = "automation")]
 use super::window::{ControlKey, ControlTarget};
-use super::{ColorScope, ModuleInstanceId, WindowId, Workspace, WorkspaceAction, window::Controls};
+use super::{
+    BarEdge, ColorScope, ModuleInstanceId, WindowId, Workspace, WorkspaceAction, window::Controls,
+};
 
 // Logical points.
 const SETTINGS_SIZE: Vec2 = vec2(420.0, 600.0);
@@ -112,6 +114,10 @@ pub(crate) enum SettingsItem {
     AlwaysOnTop,
     Lock,
     Maximize,
+    /// The window reserves a screen edge as an appbar.
+    BarEnabled,
+    BarEdge(BarEdge),
+    BarThickness,
     Group,
     LeaveGroup,
     NewWindow,

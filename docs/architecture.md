@@ -26,13 +26,14 @@ The worker wakes the UI at most once per block and only when it published someth
 
 ```text
 Workspace
-└── Window (native window, position, always on top, lock, group)
+└── Window (native window, position, always on top, lock, group, app bar)
     └── Layout (binary split tree)
         └── Leaf → Module instance
 ```
 
 - Every change to the workspace goes through `WorkspaceAction` (`workspace/mod.rs`); the UI only records actions.
 - Snapping, group moves and edge resizing are done on native window messages (`workspace/native.rs`, Win32 subclassing), in physical pixels.
+- A window can reserve a screen edge as an app bar (`workspace/bar.rs` holds the setting, `workspace/appbar.rs` the Win32 work). `SHAppBarMessage(ABM_SETPOS)` makes the shell keep that strip of the monitor's work area free of other applications' windows, the way `zwlr_layer_shell_v1`'s exclusive zone does on Wayland. The shell then owns the window's frame, so placement neither rescues it into the work area nor resizes it, and the reservation is per monitor: crossing to another one re-docks the window on its edge. Explorer's app bar messages arrive at the module's own subclass procedure.
 - The settings window is a separate viewport that edits the selected module, window or workspace.
 
 ## Modules and analysis
@@ -59,7 +60,7 @@ Workspace
 | `src/module.rs`, `src/render/` | Module contract; drawing interface and its egui backend |
 | `src/extensions.rs` | Registry and factories |
 | `src/live.rs` | Opening an input and starting its worker |
-| `src/workspace/` | Workspace, layout, windows, snapping, settings window |
+| `src/workspace/` | Workspace, layout, windows, snapping, app bars, settings window |
 | `src/persistence/` | Session, preset and local settings files, built-in presets |
 | `src/theme.rs`, `src/settings/` | Theme colors; UI-independent setting descriptors |
 | `src/main.rs`, `src/app/` | Startup; native host (winit event loop, egui-wgpu painter), one instance per config directory, CJK font fallbacks |

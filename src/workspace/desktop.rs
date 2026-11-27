@@ -50,6 +50,13 @@ pub(crate) trait DesktopProbe {
     fn take_escape(&self, _window: WindowId) -> bool {
         false
     }
+    /// Whether the window is an appbar: the shell owns its frame, which therefore rests
+    /// outside the work area the Workspace would otherwise keep windows inside.
+    fn app_bar(&self, _window: WindowId) -> bool {
+        false
+    }
+    /// Reserves or releases the window's screen edge, once it can be tracked.
+    fn set_bar(&self, _window: WindowId, _bar: Option<super::bar::Bar>) {}
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -202,6 +209,14 @@ impl DesktopProbe for NativeDesktop {
 
     fn take_escape(&self, window: WindowId) -> bool {
         super::native::take_escape(window)
+    }
+
+    fn app_bar(&self, window: WindowId) -> bool {
+        super::native::app_bar(window)
+    }
+
+    fn set_bar(&self, window: WindowId, bar: Option<super::bar::Bar>) {
+        super::native::set_app_bar(window, bar);
     }
 }
 

@@ -620,7 +620,8 @@ impl Workspace {
         let mut window = WindowState::new(layout, size, file.always_on_top);
         window.initial_min_size = min_size;
         window.locked = file.locked;
-        window.initial_resizable = !file.locked;
+        window.initial_resizable = !file.locked && file.bar.is_none();
+        window.bar = file.bar.map(super::Bar::clamped);
         window.pixels_per_point = scale;
         window.initial_position = Some(outer.min / scale);
         // A maximized window only needs the position to pick its monitor; the OS
@@ -847,6 +848,7 @@ impl Workspace {
                     frame: [frame.min.x, frame.min.y, frame.max.x, frame.max.y],
                     always_on_top: window.always_on_top,
                     locked: window.locked,
+                    bar: window.bar,
                     maximized: window.maximized,
                     group,
                     layout: window

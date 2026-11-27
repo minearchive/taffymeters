@@ -55,6 +55,16 @@ fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
     value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// The Win32 handle of a native window that the platform helpers take.
+#[cfg(windows)]
+fn native_handle(window: &Window) -> Option<isize> {
+    use egui_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let RawWindowHandle::Win32(handle) = window.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    Some(handle.hwnd.get())
+}
+
 impl App {
     pub(crate) fn new(workspace: Workspace) -> Self {
         let pacer = Arc::clone(workspace.frame_pacer());
@@ -395,10 +405,11 @@ impl Host {
                 Target::Workspace(summary.id),
                 summary.id.viewport_id(),
                 &summary.builder,
+                summary.bar,
             )?;
         }
         if let Some((viewport, builder)) = &settings {
-            self.open(event_loop, Target::Settings, *viewport, builder)?;
+            self.open(event_loop, Target::Settings, *viewport, builder, None)?;
         }
         if self.windows.is_empty() {
             return Err("no window could be opened".to_owned());
@@ -430,6 +441,7 @@ impl Host {
         target: Target,
         viewport: ViewportId,
         builder: &ViewportBuilder,
+        bar: Option<crate::workspace::Bar>,
     ) -> Result<(), String> {
         if self.windows.contains_key(&target) || self.failed.contains(&viewport) {
             return Ok(());
@@ -463,6 +475,16 @@ impl Host {
         );
         let mut info = ViewportInfo::default();
         egui_winit::update_viewport_info(&mut info, &self.ctx, &window, true);
+        // A bar reserves a strip of the work area as the window appears
+        // (`workspace::appbar`); the settings window is a panel, never a bar.
+        #[cfg(windows)]
+        if matches!(target, Target::Workspace(_))
+            && let Some(hwnd) = native_handle(&window)
+        {
+            crate::workspace::set_appbar(hwnd, bar);
+        }
+        #[cfg(not(windows))]
+        let _ = bar;
         self.by_native.insert(window.id(), target);
         self.windows.insert(
             target,

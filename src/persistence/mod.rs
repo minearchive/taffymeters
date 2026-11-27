@@ -115,6 +115,9 @@ pub(crate) struct WindowFile {
     pub(crate) locked: bool,
     #[serde(default)]
     pub(crate) maximized: bool,
+    /// The screen edge the window reserves as an appbar, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) bar: Option<crate::workspace::Bar>,
     /// Windows with the same number move together.
     #[serde(default)]
     pub(crate) group: Option<u32>,
@@ -442,6 +445,7 @@ mod tests {
                 always_on_top: false,
                 locked: false,
                 maximized: false,
+                bar: None,
                 group: None,
                 layout: None,
             }],
