@@ -3,6 +3,8 @@
 [![CI](https://github.com/taffy-nya/taffymeters/actions/workflows/ci.yml/badge.svg)](https://github.com/taffy-nya/taffymeters/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/taffy-nya/taffymeters)](https://github.com/taffy-nya/taffymeters/releases/latest)
 
+> **This is a fork.** Forked from [taffy-nya/taffymeters](https://github.com/taffy-nya/taffymeters); the original is the canonical project, and its releases and issue tracker should be preferred over this copy's.
+
 A lightweight, customizable real-time audio visualizer for Windows, inspired by MiniMeters.
 
 ![taffymeters](assets/demo.gif)
